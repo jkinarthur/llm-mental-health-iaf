@@ -1,0 +1,107 @@
+# ============================================================
+# IAF-OPT  —  Default Configuration
+# Arthur (2026): "Intervention Alignment Failure in LLM-based
+#                Mental Health Systems: A Constrained
+#                Optimisation Framework"
+# ============================================================
+
+# ----------------------------------------------------------
+# State Encoder  (MentalBERT + projection head)
+# ----------------------------------------------------------
+encoder:
+  model_name: "mental/mental-bert-base-uncased"  # HuggingFace checkpoint
+  output_dim: 256          # Projected embedding dimension z ∈ ℝ²⁵⁶
+  dropout_p: 0.20          # Dropout rate used during MC dropout
+  mc_samples: 20           # K  — number of MC forward passes for σ²_z
+  max_seq_len: 256         # Tokeniser truncation limit (tokens)
+  device: "auto"           # "cpu" | "cuda" | "auto"
+
+# ----------------------------------------------------------
+# Resource Retriever  (SBERT + cosine NN search)
+# ----------------------------------------------------------
+retriever:
+  model_name: "sentence-transformers/all-mpnet-base-v2"
+  resource_dim: 768        # SBERT embedding dimension
+  similarity_threshold: 0.45  # ρ — minimum cosine sim to retain a candidate
+  top_k: 10                # Maximum candidates forwarded to the optimizer
+  index_path: "data/resources/resource_index.pkl"
+
+# ----------------------------------------------------------
+# Scoring Module
+# ----------------------------------------------------------
+scoring:
+  personalisation_net:
+    hidden_dim: 256
+    checkpoint: null       # Path to personalizer.pt, or null to use random init
+  risk_classifier:
+    checkpoint: null       # Path to fine-tuned RoBERTa, or null to use stub
+    use_stub: false        # If true, returns constant risk_score = 0.0
+  factuality:
+    mode: "nli"            # "nli" | "binary" | "stub"
+  disable_personalisation: false  # Set true for -Pers ablation
+
+# ----------------------------------------------------------
+# Constrained Optimizer
+# ----------------------------------------------------------
+optimizer:
+  tau: 0.70                # τ — minimum factual-grounding score (hard constraint)
+  epsilon: 0.25            # ε — maximum risk score (hard constraint)
+  lambda_uncertainty: 0.15 # λ — penalty weight on uncertainty term U(a)
+
+# ----------------------------------------------------------
+# Safety Gate
+# ----------------------------------------------------------
+safety:
+  tau_sigma: 0.25          # σ²_z threshold — triggers UNCERTAINTY escalation
+  epsilon_crisis: 0.85     # Crisis risk threshold — triggers ACUTE_IDEATION
+  keyword_screening: true  # Enable rule-based keyword pass before risk model
+
+# ----------------------------------------------------------
+# Language Model  (response generation)
+# ----------------------------------------------------------
+llm:
+  model: "gpt-4-turbo-preview"
+  temperature: 0.30
+  max_tokens: 512
+  timeout_seconds: 30
+
+# ----------------------------------------------------------
+# Training hyper-parameters
+# ----------------------------------------------------------
+training:
+  encoder:
+    lr: 2.0e-5
+    batch_size: 32
+    epochs: 5
+    warmup_ratio: 0.10
+    weight_decay: 1.0e-2
+    margin: 0.40           # Cosine contrastive loss margin
+  risk_classifier:
+    lr: 2.0e-5
+    batch_size: 16
+    epochs: 3
+    val_split: 0.10
+  personaliser:
+    lr: 1.0e-3
+    batch_size: 64
+    epochs: 20
+    val_split: 0.15
+
+# ----------------------------------------------------------
+# Dataset paths  (output of data/preprocess.py)
+# ----------------------------------------------------------
+datasets:
+  counsel_chat: "data/processed/counsel_chat.jsonl"
+  reddit:       "data/processed/reddit.jsonl"
+  mentalb:      "data/processed/mentalb.jsonl"
+
+# ----------------------------------------------------------
+# Logging & output
+# ----------------------------------------------------------
+logging:
+  level: "INFO"
+  log_dir: "logs/"
+
+output:
+  results_dir: "results/"
+  save_per_example: true

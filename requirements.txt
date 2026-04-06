@@ -1,0 +1,32 @@
+# Core deep-learning stack
+torch>=2.0.0
+torchvision>=0.15.0
+
+# HuggingFace ecosystem
+transformers>=4.36.0
+tokenizers>=0.15.0
+datasets>=2.16.0
+huggingface-hub>=0.20.0
+
+# Sentence embeddings & dense retrieval
+sentence-transformers>=2.3.0
+
+# OpenAI API (GPT-4 generation)
+openai>=1.10.0
+
+# Configuration & serialisation
+pyyaml>=6.0
+
+# Numerical & scientific computing
+numpy>=1.24.0
+scipy>=1.11.0
+
+# Progress bars
+tqdm>=4.65.0
+
+# Optional — GPU-accelerated ANN search (comment out if not needed)
+# faiss-gpu>=1.7.4
+
+# Development / testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
