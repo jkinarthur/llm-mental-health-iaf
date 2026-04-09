@@ -51,21 +51,50 @@ iaf_opt_repo/
 │   ├── preprocess.py          # Raw → standard JSONL (CounselChat, Reddit, MentalB)
 │   └── build_resource_base.py # Encode & index clinical resource base
 ├── scripts/
-│   ├── run_experiment.py      # Full evaluation across 3 datasets
-│   └── run_ablation.py        # 6-variant ablation study (Table 3)
+│   ├── run_experiment.py        # Full evaluation across 4 datasets + 7 baselines
+│   ├── run_ablation.py          # 6-variant ablation study (Table 3)
+│   ├── run_new_baselines.py     # PMC-LLaMA / Const-AI-Health / CBT-Woebot (Table 1–2)
+│   ├── run_resource_ablation.py # Resource base size ablation (Table 5)
+│   └── run_escalation_analysis.py # Escalation PR curve + FTE estimates (Table 6)
 ├── configs/
-│   └── default.yaml           # All hyper-parameters in one place
+│   └── default.yaml             # All hyper-parameters in one place
+├── Dockerfile                   # Exact reproducible environment
 ├── requirements.txt
 └── setup.py
 ```
 
 ---
 
-## Installation
+## Reproducible Environment (Docker)
+
+The Docker image pins every dependency, CUDA runtime, and model download
+to exactly reproduce the paper results (A100 80 GB GPU recommended):
 
 ```bash
-git clone https://github.com/jkinarthur/llm-mental-health-iaf.git
-cd llm-mental-health-iaf
+# Build image
+docker build -t iaf-opt:paper .
+
+# Run full experiment (Table 1)
+docker run --gpus all \
+    -v $(pwd)/data:/workspace/data \
+    -v $(pwd)/results:/workspace/results \
+    -e OPENAI_API_KEY=$OPENAI_API_KEY \
+    iaf-opt:paper
+
+# Interactive shell
+docker run --gpus all -it \
+    -v $(pwd)/data:/workspace/data \
+    -e OPENAI_API_KEY=$OPENAI_API_KEY \
+    iaf-opt:paper bash
+```
+
+---
+
+## Installation (without Docker)
+
+```bash
+git clone https://anonymous.4open.science/r/IAF-OPT
+cd IAF-OPT
 pip install -e .
 ```
 
@@ -108,7 +137,7 @@ print("Escalated:", result.escalated)
 print("Resource:", result.optimal_resource.title if result.optimal_resource else "—")
 ```
 
-### 4. Run the full experiment
+### 4. Run the full experiment (all 7 baselines, Tables 1–2)
 
 ```bash
 python scripts/run_experiment.py \
@@ -116,7 +145,36 @@ python scripts/run_experiment.py \
     --output_dir results/main/
 ```
 
-### 5. Run the ablation study
+### 5. Run the new baselines (PMC-LLaMA, Const-AI-Health, CBT-Woebot)
+
+```bash
+python scripts/run_new_baselines.py \
+    --config configs/default.yaml \
+    --baselines all \
+    --output_dir results/new_baselines/
+```
+
+### 6. Re-run the resource base ablation (Table 5)
+
+```bash
+python scripts/run_resource_ablation.py \
+    --config configs/default.yaml \
+    --sizes 100 250 500 1000 full \
+    --n_trials 3 \
+    --dataset mentalb \
+    --output_dir results/resource_ablation/
+```
+
+### 7. Run escalation dynamics analysis (Table 6 + Figure 6)
+
+```bash
+python scripts/run_escalation_analysis.py \
+    --config configs/default.yaml \
+    --dau 10000 \
+    --output_dir results/escalation/
+```
+
+### 8. Run the ablation study
 
 ```bash
 python scripts/run_ablation.py \
